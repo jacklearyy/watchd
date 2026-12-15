@@ -42,3 +42,19 @@ describe("MusicBrainz", () => {
     expect(r[0]).toEqual({ kind: "album", mbid: "rg1", title: "OK Computer", artist: "Radiohead", year: 1997, coverUrl: "https://coverartarchive.org/release-group/rg1/front-250" });
   });
 });
+
+describe("tmdbGet credentials", () => {
+  it("sends a read token as a bearer header and a v3 key as a query parameter", async () => {
+    const { tmdbGet } = await import("./tmdb");
+    const calls: { url: string; auth?: string }[] = [];
+    const fetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, auth: (init.headers as Record<string, string>).Authorization });
+      return new Response("{}", { status: 200 });
+    }) as typeof globalThis.fetch;
+    await tmdbGet("https://api.themoviedb.org/3/x?a=1", " Bearer eyJabc.def ", { fetch });
+    await tmdbGet("https://api.themoviedb.org/3/x?a=1", "0123456789abcdef0123456789abcdef\n", { fetch });
+    expect(calls[0]).toEqual({ url: "https://api.themoviedb.org/3/x?a=1", auth: "Bearer eyJabc.def" });
+    expect(calls[1]!.auth).toBeUndefined();
+    expect(calls[1]!.url).toBe("https://api.themoviedb.org/3/x?a=1&api_key=0123456789abcdef0123456789abcdef");
+  });
+});

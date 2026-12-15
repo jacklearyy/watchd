@@ -7,7 +7,11 @@ import { metadataConfig } from "@/lib/metadata";
 import { createClient } from "@/lib/supabase/server";
 
 function friendly(e: unknown) {
-  if (e instanceof MetadataError) return e.status === 501 ? "Movie and TV search needs a TMDB key. See README.md → Setup." : "The search service is unavailable. Try again shortly.";
+  if (e instanceof MetadataError) {
+    if (e.status === 501) return "Movie and TV search needs a TMDB key. See README.md → Setup.";
+    if (e.status === 401) return "TMDB rejected the key. Check TMDB_READ_TOKEN in your hosting settings, then redeploy.";
+    return "The search service is unavailable. Try again shortly.";
+  }
   return "Search failed.";
 }
 

@@ -15,8 +15,19 @@ interface TmdbItem {
   overview?: string;
 }
 
-function auth(token: string): RequestInit {
-  return { headers: { Authorization: `Bearer ${token}` } };
+/**
+ * GET from TMDB with either credential TMDB offers: the v4 "API Read Access
+ * Token" (sent as a bearer token) or the shorter v3 "API Key" (sent as a
+ * query parameter). Stray whitespace or a pasted "Bearer " prefix is ignored.
+ */
+export function tmdbGet<T>(url: string, token: string, opts?: FetchOptions): Promise<T> {
+  const t = token.trim().replace(/^Bearer\s+/i, "");
+  if (/^[0-9a-f]{32}$/i.test(t)) {
+    const u = new URL(url);
+    u.searchParams.set("api_key", t);
+    return fetchJson<T>(u.toString(), {}, opts);
+  }
+  return fetchJson<T>(url, { headers: { Authorization: `Bearer ${t}` } }, opts);
 }
 
 export function normaliseTmdb(item: TmdbItem, kind: "movie" | "tv"): MediaSummary {
@@ -38,14 +49,14 @@ export async function searchTmdb(
   opts?: FetchOptions,
 ): Promise<MediaSummary[]> {
   const url = `${API}/search/${kind}?query=${encodeURIComponent(query)}&include_adult=false&language=en-AU`;
-  const data = await fetchJson<{ results: TmdbItem[] }>(url, auth(token), opts);
+  const data = await tmdbGet<{ results: TmdbItem[] }>(url, token, opts);
   return data.results.slice(0, 20).map((r) => normaliseTmdb(r, kind));
 }
 
 export async function getTmdbDetails(externalId: string, token: string, opts?: FetchOptions): Promise<MediaDetails> {
   const [kind, id] = externalId.split(":") as ["movie" | "tv", string];
   const url = `${API}/${kind}/${id}?append_to_response=credits,videos,alternative_titles,recommendations&language=en-AU`;
-  const d = await fetchJson<any>(url, auth(token), opts);
+  const d = await tmdbGet<any>(url, token, opts);
   const base = normaliseTmdb(d, kind);
   const trailer = (d.videos?.results ?? []).find((v: any) => v.site === "YouTube" && v.type === "Trailer");
   const crew = (d.credits?.crew ?? []).filter((c: any) => c.job === "Director").map((c: any) => ({ name: c.name, role: "Director" }));
@@ -86,7 +97,7 @@ export async function getTmdbEpisodes(externalId: string, seasonCount: number, t
   const seasons = Array.from({ length: Math.min(seasonCount, 40) }, (_, i) => i + 1);
   const results = await Promise.all(
     seasons.map((n) =>
-      fetchJson<any>(`${API}/tv/${id}/season/${n}?language=en-AU`, auth(token), opts).catch(() => null),
+      tmdbGet<any>(`${API}/tv/${id}/season/${n}?language=en-AU`, token, opts).catch(() => null),
     ),
   );
   return results.flatMap((s) =>
@@ -106,11 +117,11 @@ export type TmdbList = "trending" | "popular" | "top_rated" | "upcoming" | "now_
 export async function getTmdbList(kind: "movie" | "tv", list: TmdbList, token: string, opts?: FetchOptions, genreName?: string): Promise<MediaSummary[]> {
   let url = list === "trending" ? `${API}/trending/${kind}/week?language=en-AU` : `${API}/${kind}/${list}?language=en-AU&region=AU`;
   if (genreName) {
-    const genres = await fetchJson<{ genres: { id: number; name: string }[] }>(`${API}/genre/${kind}/list?language=en`, auth(token), opts);
+    const genres = await tmdbGet<{ genres: { id: number; name: string }[] }>(`${API}/genre/${kind}/list?language=en`, token, opts);
     const g = genres.genres.find((x) => x.name.toLowerCase() === genreName.toLowerCase());
     if (!g) return [];
     url = `${API}/discover/${kind}?with_genres=${g.id}&sort_by=popularity.desc&vote_count.gte=200&language=en-AU`;
   }
-  const data = await fetchJson<{ results: TmdbItem[] }>(url, auth(token), opts);
+  const data = await tmdbGet<{ results: TmdbItem[] }>(url, token, opts);
   return data.results.slice(0, 20).map((r) => normaliseTmdb(r, kind));
 }
