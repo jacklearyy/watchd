@@ -87,7 +87,7 @@ export async function loadSampleData(db: SupabaseClient, userId: string, today: 
     });
     entryIds.push(id);
     await prepareEpisodes(db, id);
-    const start = addDays(today, -s.daysAgo - (s.episodes ? Math.ceil(s.episodes / 3) : s.pages ? 14 : 0));
+    const start = addDays(today, -s.daysAgo - (s.episodes ? Math.ceil(s.episodes / 3) : s.type === "book" || s.type === "manga" ? 14 : 0));
     const end = addDays(today, -s.daysAgo);
     let e = await loadEntry(db, id);
     if (s.type === "movie" && s.status === "completed") {
@@ -106,7 +106,7 @@ export async function loadSampleData(db: SupabaseClient, userId: string, today: 
       const steps = 4;
       for (let i = 1; i <= steps && target > 0; i++) {
         e = await loadEntry(db, id);
-        await setReadProgress(db, e, Math.round((target * i) / steps), addDays(start, Math.round(((s.daysAgo > 0 ? 14 : 3) * i) / steps)), { minutes: s.type === "book" ? 35 : 20, origin: "demo" });
+        await setReadProgress(db, e, Math.round((target * i) / steps), addDays(start, Math.round((daysBetween(start, end) * i) / steps)), { minutes: s.type === "book" ? 35 : 20, origin: "demo" });
       }
     }
     await db.from("consumption_events").update({ origin: "demo" }).eq("library_entry_id", id);

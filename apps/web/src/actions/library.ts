@@ -136,9 +136,8 @@ export async function updateEntryDetails(entryId: string, form: FormData): Promi
     if (!parsed.success) throw new UserError(parsed.error.issues[0]?.message ?? "Check the highlighted fields.");
     const d = parsed.data;
     if (d.started_on && d.completed_on && d.completed_on < d.started_on) throw new UserError("The completion date can't be before the start date.");
-    const patch: Record<string, unknown> = { ...d };
-    if (d.repeat_count === undefined) delete patch.repeat_count;
-    if (d.visibility === undefined) delete patch.visibility;
+    // Only touch fields the form actually sent, so partial forms never clear other details.
+    const patch: Record<string, unknown> = Object.fromEntries(Object.entries(d).filter(([k, v]) => form.has(k) && v !== undefined));
     const { error } = await db.from("library_entries").update(patch).eq("id", id(entryId));
     if (error) throw new UserError(error.message);
   });

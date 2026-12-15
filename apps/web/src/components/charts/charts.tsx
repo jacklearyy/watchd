@@ -16,16 +16,18 @@ export function SimpleBarChart({
   x,
   y,
   label,
-  format = (v: number) => v.toLocaleString("en-AU"),
+  unit,
   height = 220,
 }: {
   data: Record<string, string | number>[];
   x: string;
   y: string;
   label: string;
-  format?: (v: number) => string;
+  /** Suffix such as "h"; functions can't cross the server/client boundary. */
+  unit?: string;
   height?: number;
 }) {
+  const format = (v: number) => `${v.toLocaleString("en-AU")}${unit ? ` ${unit}` : ""}`;
   return (
     <figure aria-label={label}>
       <ResponsiveContainer width="100%" height={height}>
@@ -43,7 +45,8 @@ export function SimpleBarChart({
 }
 
 /** Stacked bars by media type, with a legend (identity never by colour alone). */
-export function TypeStackedChart({ data, x, label, format = (v: number) => v.toLocaleString("en-AU"), height = 240 }: { data: (Record<string, string | number>)[]; x: string; label: string; format?: (v: number) => string; height?: number }) {
+export function TypeStackedChart({ data, x, label, height = 240 }: { data: (Record<string, string | number>)[]; x: string; label: string; height?: number }) {
+  const format = (v: number) => v.toLocaleString("en-AU");
   const present = MEDIA_TYPES.filter((t) => data.some((d) => Number(d[t] ?? 0) > 0));
   return (
     <figure aria-label={label}>

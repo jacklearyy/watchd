@@ -55,6 +55,7 @@ export function ReviewEditor({
       <Field label="Review" htmlFor="body" hint="Optional if you've given a rating.">
         <Textarea id="body" name="body" rows={7} defaultValue={review?.body ?? ""} maxLength={20000} />
       </Field>
+      {rewatches.length === 0 && <input type="hidden" name="eventId" value={review?.consumption_event_id ?? ""} />}
       {rewatches.length > 0 && (
         <Field label="Which viewing is this about?" htmlFor="eventId">
           <Select id="eventId" name="eventId" defaultValue={review?.consumption_event_id ?? ""}>
@@ -128,7 +129,7 @@ export function ReviewSection({
   const [editing, setEditing] = useState<ReviewRow | "new" | null>(null);
   const [, start] = useTransition();
   return (
-    <section className="space-y-3">
+    <section id="reviews" className="scroll-mt-20 space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">Your reviews</h2>
         <Button size="sm" variant="secondary" onClick={() => setEditing("new")}>
