@@ -2,7 +2,7 @@
 
 import { GOAL_METRICS, GOAL_METRIC_LABELS, MEDIA_TYPES, MEDIA_TYPE_META, type Goal } from "@watchd/core";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { deleteGoal, saveGoal } from "@/actions/goals";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -13,9 +13,12 @@ import type { ActionResult } from "@/lib/action";
 
 export function GoalForm({ goal, defaults, trigger }: { goal?: Goal; defaults?: { starts_on: string; ends_on: string }; trigger?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState<ActionResult, FormData>(saveGoal, {});
+  const [state, action, pending] = useActionState<ActionResult, FormData>(async (prev, form) => {
+    const r = await saveGoal(prev, form);
+    if (r.ok) setOpen(false);
+    return r;
+  }, {});
   const [metric, setMetric] = useState(goal?.metric ?? "completed");
-  useEffect(() => { if (state.ok) setOpen(false); }, [state]);
   return (
     <Dialog open={open} onOpenChange={setOpen} title={goal ? "Edit goal" : "New goal"} trigger={trigger ?? <Button><Plus aria-hidden /> New goal</Button>}>
       <form action={action} className="space-y-4">

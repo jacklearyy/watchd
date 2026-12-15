@@ -2,7 +2,7 @@
 
 import { MEDIA_TYPE_META, type MediaType } from "@watchd/core";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { addDiaryEntry, deleteDiaryEntry, updateDiaryEntry } from "@/actions/diary";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -14,9 +14,12 @@ import type { ActionResult } from "@/lib/action";
 /** Manual or backdated diary entry for anything in the library. */
 export function AddDiaryEntry({ entries, today }: { entries: { id: string; title: string; type: MediaType }[]; today: string }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState<ActionResult, FormData>(addDiaryEntry, {});
+  const [state, action, pending] = useActionState<ActionResult, FormData>(async (prev, form) => {
+    const r = await addDiaryEntry(prev, form);
+    if (r.ok) setOpen(false);
+    return r;
+  }, {});
   const [entryId, setEntryId] = useState("");
-  useEffect(() => { if (state.ok) setOpen(false); }, [state]);
   const selected = entries.find((e) => e.id === entryId);
   return (
     <Dialog open={open} onOpenChange={setOpen} title="Add a diary entry" description="Backdate a watch or add a note about something in your library." trigger={<Button><Plus aria-hidden /> Add entry</Button>}>
