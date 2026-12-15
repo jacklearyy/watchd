@@ -1,5 +1,5 @@
 import { fetchJson, yearOf } from "./http";
-import type { FetchOptions, MediaDetails, MediaSummary } from "./types";
+import type { EpisodeInfo, FetchOptions, MediaDetails, MediaSummary } from "./types";
 
 const API = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p";
@@ -44,7 +44,7 @@ export async function searchTmdb(
 
 export async function getTmdbDetails(externalId: string, token: string, opts?: FetchOptions): Promise<MediaDetails> {
   const [kind, id] = externalId.split(":") as ["movie" | "tv", string];
-  const url = `${API}/${kind}/${id}?append_to_response=credits,videos,alternative_titles&language=en-AU`;
+  const url = `${API}/${kind}/${id}?append_to_response=credits,videos,alternative_titles,recommendations&language=en-AU`;
   const d = await fetchJson<any>(url, auth(token), opts);
   const base = normaliseTmdb(d, kind);
   const trailer = (d.videos?.results ?? []).find((v: any) => v.site === "YouTube" && v.type === "Trailer");
@@ -70,5 +70,47 @@ export async function getTmdbDetails(externalId: string, token: string, opts?: F
     communityRating: d.vote_count > 0 ? Math.round(d.vote_average * 10) / 10 : null,
     trailerUrl: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
     credits: [...creators, ...crew, ...cast],
+    country: d.origin_country?.[0] ?? d.production_countries?.[0]?.iso_3166_1 ?? null,
+    nextRelease: d.next_episode_to_air?.air_date
+      ? { date: d.next_episode_to_air.air_date, label: `S${d.next_episode_to_air.season_number} E${d.next_episode_to_air.episode_number}` }
+      : kind === "movie" && d.release_date && d.status !== "Released"
+        ? { date: d.release_date, label: "Release" }
+        : null,
+    related: (d.recommendations?.results ?? []).slice(0, 12).map((r: TmdbItem) => ({ ...normaliseTmdb(r, kind), relation: "Recommended" })),
   };
+}
+
+/** Every episode of a TV show, one request per season (capped at 40 seasons). */
+export async function getTmdbEpisodes(externalId: string, seasonCount: number, token: string, opts?: FetchOptions): Promise<EpisodeInfo[]> {
+  const [, id] = externalId.split(":");
+  const seasons = Array.from({ length: Math.min(seasonCount, 40) }, (_, i) => i + 1);
+  const results = await Promise.all(
+    seasons.map((n) =>
+      fetchJson<any>(`${API}/tv/${id}/season/${n}?language=en-AU`, auth(token), opts).catch(() => null),
+    ),
+  );
+  return results.flatMap((s) =>
+    (s?.episodes ?? []).map((e: any) => ({
+      season: e.season_number,
+      episode: e.episode_number,
+      title: e.name || null,
+      airDate: e.air_date || null,
+      runtimeMinutes: e.runtime || null,
+    })),
+  );
+}
+
+export type TmdbList = "trending" | "popular" | "top_rated" | "upcoming" | "now_playing" | "airing_today" | "on_the_air";
+
+/** Curated TMDB lists for the Discover page. */
+export async function getTmdbList(kind: "movie" | "tv", list: TmdbList, token: string, opts?: FetchOptions, genreName?: string): Promise<MediaSummary[]> {
+  let url = list === "trending" ? `${API}/trending/${kind}/week?language=en-AU` : `${API}/${kind}/${list}?language=en-AU&region=AU`;
+  if (genreName) {
+    const genres = await fetchJson<{ genres: { id: number; name: string }[] }>(`${API}/genre/${kind}/list?language=en`, auth(token), opts);
+    const g = genres.genres.find((x) => x.name.toLowerCase() === genreName.toLowerCase());
+    if (!g) return [];
+    url = `${API}/discover/${kind}?with_genres=${g.id}&sort_by=popularity.desc&vote_count.gte=200&language=en-AU`;
+  }
+  const data = await fetchJson<{ results: TmdbItem[] }>(url, auth(token), opts);
+  return data.results.slice(0, 20).map((r) => normaliseTmdb(r, kind));
 }
