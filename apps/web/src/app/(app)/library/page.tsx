@@ -163,6 +163,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
             <Segmented label="View" current={f.view} options={VIEWS.map((v) => ({ key: v, label: v === "grid" ? "Posters" : v === "list" ? "List" : "Table", href: href({ view: v }) }))} />
             <QuickAdd variant="secondary" label="Add" />
             <Button asChild variant="ghost" size="sm"><Link href="/media/new">Manual entry</Link></Button>
+            <Button asChild variant="ghost" size="sm"><Link href="/import">Import</Link></Button>
           </>
         }
       />

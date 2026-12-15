@@ -239,6 +239,13 @@ export async function restoreBackup(_: ActionResult, form: FormData): Promise<Ac
           if (error) { await admin.from("media_items").delete().eq("id", data.id); id = await findMediaId(ext.source as Source, ext.external_id); } else id = data.id;
         }
       }
+      if (!id && !ext) {
+        // Manual titles: reuse your own copy if this backup was restored before.
+        let q = db.from("media_items").select("id").eq("created_by", user.id).eq("is_manual", true).eq("type", String(m.item.type)).eq("title", String(m.item.title));
+        q = m.item.release_date ? q.eq("release_date", String(m.item.release_date)) : q.is("release_date", null);
+        const { data: same } = await q.limit(1).maybeSingle();
+        if (same) id = same.id;
+      }
       if (!id) {
         const { data, error } = await db.from("media_items").insert({ ...pick(m.item, MEDIA_COLS), is_manual: true, created_by: user.id }).select("id").single();
         if (error) throw new UserError(`Couldn't restore “${String(m.item.title)}”: ${error.message}`);
