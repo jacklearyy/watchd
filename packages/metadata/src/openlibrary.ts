@@ -73,3 +73,16 @@ export async function getOpenLibraryDetails(workId: string, opts?: FetchOptions)
     credits: authors.filter((n): n is string => Boolean(n)).map((name) => ({ name, role: "Author" })),
   };
 }
+
+/** Books trending on Open Library this week. */
+export async function getOpenLibraryTrending(opts?: FetchOptions, subject?: string): Promise<MediaSummary[]> {
+  if (subject) {
+    const slug = subject.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const data = await fetchJson<{ works: any[] }>(`${API}/subjects/${slug}.json?limit=20&sort=rating`, {}, opts);
+    return data.works.map((w) =>
+      normaliseOpenLibrary({ key: w.key, title: w.title, first_publish_year: w.first_publish_year, cover_i: w.cover_id, author_name: w.authors?.map((a: any) => a.name) }),
+    );
+  }
+  const data = await fetchJson<{ works: OlDoc[] }>(`${API}/trending/weekly.json?limit=20`, {}, opts);
+  return data.works.map(normaliseOpenLibrary);
+}

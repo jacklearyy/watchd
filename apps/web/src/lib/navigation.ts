@@ -5,6 +5,8 @@ import {
   Heart,
   Home,
   Library,
+  ListOrdered,
+  Target,
   NotebookPen,
   Settings,
   Star,
@@ -31,7 +33,9 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/reviews", label: "Reviews", icon: Star, phase: 2 },
   { href: "/stats", label: "Statistics", icon: BarChart3, phase: 3 },
   { href: "/favourites", label: "Favourites", icon: Heart, phase: 3 },
-  { href: "/profile", label: "Profile", icon: User, phase: 1, primary: true },
+  { href: "/lists", label: "Lists", icon: ListOrdered, phase: 3 },
+  { href: "/goals", label: "Goals", icon: Target, phase: 3 },
+  { href: "/profile", label: "Profile", icon: User, phase: 1 },
   { href: "/settings", label: "Settings", icon: Settings, phase: 1 },
 ];
 

@@ -18,6 +18,10 @@ const schema = z.object({
   reviews_visibility: vis,
   activity_visibility: vis,
   default_library_view: z.enum(["grid", "list", "table"]),
+  accent_colour: z.enum(["amber", "rose", "emerald", "sky", "violet", "lime"]).default("amber"),
+  date_format: z.enum(["d MMM yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "MMM d, yyyy"]).default("d MMM yyyy"),
+  time_format: z.enum(["12h", "24h"]).default("12h"),
+  week_starts_on: z.coerce.number().pipe(z.union([z.literal(0), z.literal(1)])).default(1),
 });
 
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -41,6 +45,11 @@ export async function saveSettings(_: SettingsState, form: FormData): Promise<Se
   const parsed = schema.safeParse(Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string")));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const { favourite_genres, ...rest } = parsed.data;
+  const notification_prefs = {
+    releases: form.get("notify_releases") === "on",
+    goals: form.get("notify_goals") === "on",
+    weekly_summary: form.get("notify_weekly_summary") === "on",
+  };
 
   try {
     const avatar_path = await uploadImage("avatars", user.id, form.get("avatar"));
@@ -50,6 +59,7 @@ export async function saveSettings(_: SettingsState, form: FormData): Promise<Se
       .from("profiles")
       .update({
         ...rest,
+        notification_prefs,
         display_name: rest.display_name || null,
         bio: rest.bio || null,
         favourite_genres: favourite_genres.split(",").map((g) => g.trim()).filter(Boolean).slice(0, 12),
@@ -61,7 +71,6 @@ export async function saveSettings(_: SettingsState, form: FormData): Promise<Se
   } catch (e) {
     return { error: (e as Error).message };
   }
-  revalidatePath("/profile");
-  revalidatePath("/settings");
+  revalidatePath("/", "layout");
   return { ok: true };
 }

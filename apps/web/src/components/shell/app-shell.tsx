@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { NAV_ITEMS, isActive } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { GlobalSearch } from "./global-search";
@@ -28,6 +28,10 @@ export function AppShell({ children, userSlot }: { children: ReactNode; userSlot
     () => localStorage.getItem(STORAGE_KEY) === "1",
     () => false,
   );
+
+  const [moreOpen, setMoreOpen] = useState(false);
+  const secondary = NAV_ITEMS.filter((n) => !n.primary);
+  const moreActive = secondary.some((n) => isActive(pathname, n.href));
 
   function toggle() {
     localStorage.setItem(STORAGE_KEY, collapsed ? "0" : "1");
@@ -99,17 +103,53 @@ export function AppShell({ children, userSlot }: { children: ReactNode; userSlot
         <main className="flex-1 px-4 pb-24 pt-6 md:px-6 md:pb-10">{children}</main>
       </div>
 
+      {/* Mobile: everything not in the bottom bar lives under "More". */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setMoreOpen(false)}>
+          <div className="absolute inset-0 bg-black/50 animate-[fade-in_150ms_ease-out]" aria-hidden />
+          <nav
+            id="mobile-more"
+            aria-label="More sections"
+            className="absolute inset-x-0 bottom-[57px] rounded-t-2xl border-t border-border bg-surface p-3 animate-[rise-in_180ms_ease-out]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ul className="grid grid-cols-3 gap-1">
+              {secondary.map(({ href, label, icon: Icon }) => {
+                const active = isActive(pathname, href);
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      onClick={() => setMoreOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={cn("flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-xs", active ? "bg-surface-raised text-accent" : "text-muted hover:bg-surface-raised hover:text-foreground")}
+                    >
+                      <Icon className="size-5" aria-hidden />
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-2 border-t border-border pt-2">
+              <ThemeToggle />
+            </div>
+          </nav>
+        </div>
+      )}
+
       {/* Mobile bottom navigation */}
       <nav
         aria-label="Main navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface/95 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 flex border-t border-border bg-surface/95 backdrop-blur md:hidden"
       >
         {NAV_ITEMS.filter((n) => n.primary).map(({ href, label, icon: Icon }) => {
-          const active = isActive(pathname, href);
+          const active = !moreOpen && isActive(pathname, href);
           return (
             <Link
               key={href}
               href={href}
+              onClick={() => setMoreOpen(false)}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex flex-1 flex-col items-center gap-1 py-2 text-[11px]",
@@ -121,6 +161,16 @@ export function AppShell({ children, userSlot }: { children: ReactNode; userSlot
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMoreOpen((o) => !o)}
+          aria-expanded={moreOpen}
+          aria-controls="mobile-more"
+          className={cn("flex flex-1 flex-col items-center gap-1 py-2 text-[11px]", moreOpen || moreActive ? "text-accent" : "text-muted")}
+        >
+          {moreOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+          More
+        </button>
       </nav>
     </div>
   );
