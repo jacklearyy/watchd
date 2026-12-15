@@ -29,3 +29,30 @@ Postgres on Supabase. Schema lives in `supabase/migrations/`; every change is a 
 - Ratings are stored as integers 2–20 (half points × 2) and shown as 1–10.
 - Runtimes carry a `runtime_source` of `confirmed`, `estimated` or `manual` so estimates are always labelled.
 - Images live in the `avatars`, `banners` and `list-covers` storage buckets under a folder named after the user's ID.
+
+## Added in Phases 2–4
+
+Migrations `20261215100000_tracking_and_organisation.sql` and `20261215110000_private_entry_history.sql`.
+
+| Change | Purpose |
+| --- | --- |
+| `consumption_events.run` | Which viewing of a title an event belongs to (1 = first watch, 2 = first rewatch…). Series progress counts distinct episodes in the current run. |
+| `consumption_events.origin` | `app`, `manual` (backdated diary entry), `import` or `demo` |
+| `consumption_events.progress_after` | Chapter/page position after a reading session, so the diary can show "p. 120 → 180" |
+| `library_entries.reading_minutes_override` | Optional reading time per book |
+| `is_demo` on library entries, reviews, lists, media and goals | Marks sample data so it is labelled and removable |
+| `list_items.added_at` | When an item joined a list |
+| `media_items.next_release_on`, `next_release_label`, `country` | Upcoming releases on the dashboard; country statistics |
+| `profiles.date_format`, `time_format`, `week_starts_on`, `notification_prefs`, `accent_colour` | Display and notification settings |
+| `goals` | Yearly or custom-period targets: completed titles, episodes, chapters, pages, hours, reviews or backlog reduction |
+| `follows`, `review_likes`, `review_comments` | Social features (schema and RLS ready; UI is on the roadmap) |
+| `ensure_episodes(media, upto)` | Security-definer function that creates placeholder episode rows when a source has no episode list. Requires the caller to have the title in their library; capped at 5,000 rows. |
+
+### Privacy rules
+
+- History (`consumption_events`) is readable by others only when the owner's activity is public **and** the library entry it belongs to is public. A private library therefore also hides that history.
+- Manual titles can be deleted only by the person who created them; shared metadata cannot be deleted by users.
+
+### Backups
+
+`/api/export?scope=all&format=json` produces a `watchd-backup` version 1 file containing media (with external IDs), library entries, events (with season/episode numbers), reviews, lists, list items, favourites and goals. Restoring links titles by external ID, recreates manual titles, and never overwrites a title already in the library.
