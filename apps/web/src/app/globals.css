@@ -55,3 +55,33 @@ body {
 @keyframes shimmer {
   100% { transform: translateX(100%); }
 }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-rise { animation: rise-in 250ms ease-out both; }
+
+/* Accent colours chosen in Settings. Dark values are brighter for contrast. */
+[data-accent="rose"] { --accent: #d9365e; --ring: #d9365e; }
+.dark[data-accent="rose"], .dark [data-accent="rose"] { --accent: #fb6f92; --ring: #fb6f92; }
+[data-accent="emerald"] { --accent: #0f9d6e; --ring: #0f9d6e; }
+.dark[data-accent="emerald"], .dark [data-accent="emerald"] { --accent: #34d399; --ring: #34d399; }
+[data-accent="sky"] { --accent: #0284c7; --ring: #0284c7; }
+.dark[data-accent="sky"], .dark [data-accent="sky"] { --accent: #38bdf8; --ring: #38bdf8; }
+[data-accent="violet"] { --accent: #7c3aed; --ring: #7c3aed; --accent-foreground: #ffffff; }
+.dark[data-accent="violet"], .dark [data-accent="violet"] { --accent: #a78bfa; --ring: #a78bfa; --accent-foreground: #0b0b0c; }
+[data-accent="lime"] { --accent: #4d7c0f; --ring: #4d7c0f; --accent-foreground: #ffffff; }
+.dark[data-accent="lime"], .dark [data-accent="lime"] { --accent: #a3e635; --ring: #a3e635; --accent-foreground: #0b0b0c; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

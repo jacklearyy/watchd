@@ -3,7 +3,18 @@ import type { LibraryStatus } from "@watchd/core";
 import { getMediaDetails, type Source } from "@watchd/metadata";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { metadataConfig } from "./metadata";
-import { upsertMedia } from "./media-store";
+import { findMediaId, upsertMedia } from "./media-store";
+import { ensureEntry, loadEntry, prepareEpisodes, setStatus } from "./tracking";
+import { userToday } from "./today";
+
+/** Resolve a media address to a stored media id, fetching and storing metadata if needed. */
+export async function resolveMediaId(source: Source | "manual", externalId: string): Promise<string> {
+  if (source === "manual") return externalId;
+  const existing = await findMediaId(source, externalId);
+  if (existing) return existing;
+  const details = await getMediaDetails(source, externalId, metadataConfig());
+  return upsertMedia(details);
+}
 
 /**
  * Adds a title to a user's library, or updates its status. `supabase` must be
@@ -12,24 +23,15 @@ import { upsertMedia } from "./media-store";
 export async function saveLibraryEntry(
   supabase: SupabaseClient,
   userId: string,
-  source: Source,
+  source: Source | "manual",
   externalId: string,
   status: LibraryStatus,
-): Promise<{ error?: string }> {
-  const details = await getMediaDetails(source, externalId, metadataConfig());
-  const mediaId = await upsertMedia(details);
-  const today = new Date().toISOString().slice(0, 10);
-  const { data: existing } = await supabase
-    .from("library_entries")
-    .select("id, started_on, completed_on")
-    .eq("media_id", mediaId)
-    .maybeSingle();
-  const dates = {
-    started_on: existing?.started_on ?? (status === "in_progress" || status === "completed" ? today : null),
-    completed_on: status === "completed" ? (existing?.completed_on ?? today) : (existing?.completed_on ?? null),
-  };
-  const { error } = existing
-    ? await supabase.from("library_entries").update({ status, ...dates }).eq("id", existing.id)
-    : await supabase.from("library_entries").insert({ user_id: userId, media_id: mediaId, status, ...dates });
-  return error ? { error: error.message } : {};
+  date?: string,
+): Promise<{ error?: string; entryId?: string }> {
+  const mediaId = await resolveMediaId(source, externalId);
+  const { id, created } = await ensureEntry(supabase, userId, mediaId);
+  if (created) await prepareEpisodes(supabase, id).catch(() => undefined);
+  const entry = await loadEntry(supabase, id);
+  await setStatus(supabase, entry, status, date ?? (await userToday()));
+  return { entryId: id };
 }
