@@ -58,3 +58,23 @@ describe("tmdbGet credentials", () => {
     expect(calls[1]!.url).toBe("https://api.themoviedb.org/3/x?a=1&api_key=0123456789abcdef0123456789abcdef");
   });
 });
+
+describe("director films", () => {
+  it("finds the director by name and returns their films, most popular first", async () => {
+    const { getTmdbDirectorFilms } = await import("./tmdb");
+    const fetch = (async (url: string) => {
+      if (url.includes("/search/person")) return new Response(JSON.stringify({ results: [{ id: 7, known_for_department: "Acting" }, { id: 525, known_for_department: "Directing" }] }));
+      if (url.includes("/person/525/movie_credits"))
+        return new Response(JSON.stringify({ crew: [
+          { id: 1, title: "Small", job: "Director", popularity: 2, release_date: "2001-01-01" },
+          { id: 2, title: "Big", job: "Director", popularity: 9, release_date: "2010-01-01" },
+          { id: 2, title: "Big", job: "Writer", popularity: 9 },
+          { id: 3, title: "Produced", job: "Producer", popularity: 50 },
+        ] }));
+      return new Response("{}", { status: 404 });
+    }) as typeof globalThis.fetch;
+    const films = await getTmdbDirectorFilms("Someone", "eyJtoken", { fetch });
+    expect(films.map((f) => f.title)).toEqual(["Big", "Small"]);
+    expect(films[0]).toMatchObject({ source: "tmdb", externalId: "movie:2", year: 2010 });
+  });
+});

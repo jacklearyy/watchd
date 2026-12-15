@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Personalised home dashboard
+
+### Added
+- New home page: time-based greeting with a weekly summary, large search, quick add and a rotating featured banner (continue, top of watchlist, a recommendation, last finished, next release, trending). The banner pauses on hover or focus, can be paused, and does not rotate with reduced motion.
+- Rails for continue watching and reading (with quick +1), recently watched and read (filter by type), up next (priority, start, remove, "pick something for me" by type, genre and time), recommendations with a reason on every row, upcoming releases with countdowns, trending by category, activity feed with insights and a weekly chart, goals, and recently added.
+- Recommendation rows: because you watched, favourite genres, more from your favourite director (TMDB), hidden gems, highly rated titles you haven't seen, and something different. Titles already in your library are left out.
+- Customise home: drag or move sections, hide them, comfortable or compact cards, auto-rotation and media types to feature, saved to your account.
+- `GET /api/discover?section=` for switching trending categories in place.
+- Migration `20261215120000_dashboard_prefs.sql` adds `profiles.dashboard_prefs`.
+
 ## Unreleased — Phases 2 to 4
 
 ### Added

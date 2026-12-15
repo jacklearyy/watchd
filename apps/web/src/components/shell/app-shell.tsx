@@ -97,7 +97,8 @@ export function AppShell({ children, userSlot }: { children: ReactNode; userSlot
           <Link href="/" className="text-lg font-semibold tracking-tight md:hidden">
             watchd<span className="text-accent">.</span>
           </Link>
-          <GlobalSearch />
+          {/* Home has its own large search in the welcome row. */}
+          {pathname !== "/" && <GlobalSearch />}
           <div className="ml-auto flex items-center gap-2">{userSlot}</div>
         </header>
         <main className="flex-1 px-4 pb-24 pt-6 md:px-6 md:pb-10">{children}</main>
