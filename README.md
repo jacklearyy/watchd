@@ -14,6 +14,7 @@ Sections that belong to later phases show a clear "Coming in Phase N" notice. No
 
 ```
 apps/web            Next.js app (App Router), also hosts the search API for mobile
+apps/mobile         Expo (React Native) app for iOS and Android
 packages/core       Media types, statuses, ratings, progress and runtime maths (tested)
 packages/metadata   TMDB, AniList and Open Library adapters (server-side only, tested)
 supabase/migrations SQL schema, row-level security, storage buckets
@@ -36,6 +37,16 @@ The app runs without any keys, but sign-in, the library and movie/TV search stay
 2. **Database.** Apply the migration in `supabase/migrations/` either with the Supabase CLI (`supabase link` then `supabase db push`) or by pasting the SQL into the Supabase SQL editor.
 3. **Auth.** In *Authentication → URL Configuration*, add `http://localhost:3000/auth/callback` (and your production URL) as redirect URLs. For Google sign-in, enable the Google provider and add your OAuth client ID and secret.
 4. **TMDB.** Create a free account at themoviedb.org, then *Settings → API* and copy the **API Read Access Token** into `TMDB_READ_TOKEN`.
+
+## Mobile app (Expo)
+
+The phone app talks to the same Supabase project and uses the deployed web app for search, so deploy the web app first.
+
+1. Install **Expo Go** from the App Store or Google Play.
+2. `cp apps/mobile/.env.example apps/mobile/.env` and fill in the Supabase URL, publishable key and your web app's URL.
+3. `pnpm --filter @watchd/mobile start`, then scan the QR code with your phone's camera (iOS) or Expo Go (Android).
+
+Store builds use EAS (`npx eas-cli@latest build`) and need Apple and Google developer accounts.
 
 ## Scripts
 

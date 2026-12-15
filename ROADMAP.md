@@ -13,7 +13,7 @@
 - [x] Library: add, change status, remove; filter, sort, grid/list/table, pagination
 - [ ] Manual media entry
 - [ ] Google Books fallback and MusicBrainz (music favourites)
-- [ ] Expo mobile app: sign-in, search, media page, library
+- [x] Expo mobile app: sign-in, search, media page, library, profile
 - [ ] End-to-end tests (Playwright) for sign-in and library
 
 ## Phase 2 — Core tracking
