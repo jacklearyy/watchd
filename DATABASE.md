@@ -44,6 +44,7 @@ Migrations `20261215100000_tracking_and_organisation.sql` and `20261215110000_pr
 | `list_items.added_at` | When an item joined a list |
 | `media_items.next_release_on`, `next_release_label`, `country` | Upcoming releases on the dashboard; country statistics |
 | `profiles.date_format`, `time_format`, `week_starts_on`, `notification_prefs`, `accent_colour` | Display and notification settings |
+| `profiles.dashboard_prefs` | Home page layout: section order, hidden sections, density, banner rotation and featured media types (JSON, read through `normaliseDashboardPrefs`) |
 | `goals` | Yearly or custom-period targets: completed titles, episodes, chapters, pages, hours, reviews or backlog reduction |
 | `follows`, `review_likes`, `review_comments` | Social features (schema and RLS ready; UI is on the roadmap) |
 | `ensure_episodes(media, upto)` | Security-definer function that creates placeholder episode rows when a source has no episode list. Requires the caller to have the title in their library; capped at 5,000 rows. |

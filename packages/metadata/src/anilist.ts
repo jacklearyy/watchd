@@ -91,10 +91,10 @@ export async function getAniListList(
   kind: "anime" | "manga",
   sort: AniListSort,
   opts?: FetchOptions,
-  filter: { genre?: string; status?: "RELEASING" | "NOT_YET_RELEASED" | "FINISHED" } = {},
+  filter: { genre?: string; status?: "RELEASING" | "NOT_YET_RELEASED" | "FINISHED"; maxPopularity?: number } = {},
 ): Promise<MediaSummary[]> {
-  const q = `query ($type: MediaType, $sort: [MediaSort], $genre: String, $status: MediaStatus) { Page(perPage: 20) { media(type: $type, sort: $sort, genre: $genre, status: $status, isAdult: false) { ${FIELDS} } } }`;
-  const data = await gql<{ Page: { media: any[] } }>(q, { type: kind.toUpperCase(), sort: [sort], genre: filter.genre, status: filter.status }, opts);
+  const q = `query ($type: MediaType, $sort: [MediaSort], $genre: String, $status: MediaStatus, $pop: Int) { Page(perPage: 20) { media(type: $type, sort: $sort, genre: $genre, status: $status, popularity_lesser: $pop, isAdult: false) { ${FIELDS} } } }`;
+  const data = await gql<{ Page: { media: any[] } }>(q, { type: kind.toUpperCase(), sort: [sort], genre: filter.genre, status: filter.status, pop: filter.maxPopularity }, opts);
   return data.Page.media.map(normaliseAniList);
 }
 

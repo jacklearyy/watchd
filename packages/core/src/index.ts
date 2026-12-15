@@ -8,3 +8,4 @@ export * from "./stats";
 export * from "./goals";
 export * from "./tracking";
 export * from "./import";
+export * from "./dashboard";

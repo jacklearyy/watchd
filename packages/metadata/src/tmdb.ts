@@ -111,11 +111,16 @@ export async function getTmdbEpisodes(externalId: string, seasonCount: number, t
   );
 }
 
-export type TmdbList = "trending" | "popular" | "top_rated" | "upcoming" | "now_playing" | "airing_today" | "on_the_air";
+export type TmdbList = "trending" | "popular" | "top_rated" | "upcoming" | "now_playing" | "airing_today" | "on_the_air" | "hidden";
 
 /** Curated TMDB lists for the Discover page. */
 export async function getTmdbList(kind: "movie" | "tv", list: TmdbList, token: string, opts?: FetchOptions, genreName?: string): Promise<MediaSummary[]> {
-  let url = list === "trending" ? `${API}/trending/${kind}/week?language=en-AU` : `${API}/${kind}/${list}?language=en-AU&region=AU`;
+  let url =
+    list === "trending"
+      ? `${API}/trending/${kind}/week?language=en-AU`
+      : list === "hidden" // well rated but not widely seen
+        ? `${API}/discover/${kind}?sort_by=vote_average.desc&vote_average.gte=7.4&vote_count.gte=300&vote_count.lte=2500&language=en-AU`
+        : `${API}/${kind}/${list}?language=en-AU&region=AU`;
   if (genreName) {
     const genres = await tmdbGet<{ genres: { id: number; name: string }[] }>(`${API}/genre/${kind}/list?language=en`, token, opts);
     const g = genres.genres.find((x) => x.name.toLowerCase() === genreName.toLowerCase());
@@ -124,4 +129,18 @@ export async function getTmdbList(kind: "movie" | "tv", list: TmdbList, token: s
   }
   const data = await tmdbGet<{ results: TmdbItem[] }>(url, token, opts);
   return data.results.slice(0, 20).map((r) => normaliseTmdb(r, kind));
+}
+
+/** Films directed by a person, most popular first, found by name (stored credits keep names only). */
+export async function getTmdbDirectorFilms(name: string, token: string, opts?: FetchOptions): Promise<MediaSummary[]> {
+  const people = await tmdbGet<{ results: { id: number; known_for_department?: string }[] }>(`${API}/search/person?query=${encodeURIComponent(name)}&language=en-AU`, token, opts);
+  const person = people.results.find((p) => p.known_for_department === "Directing") ?? people.results[0];
+  if (!person) return [];
+  const credits = await tmdbGet<{ crew: (TmdbItem & { job?: string; popularity?: number })[] }>(`${API}/person/${person.id}/movie_credits?language=en-AU`, token, opts);
+  const seen = new Set<number>();
+  return credits.crew
+    .filter((c) => c.job === "Director" && !seen.has(c.id) && seen.add(c.id))
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+    .slice(0, 20)
+    .map((c) => normaliseTmdb(c, "movie"));
 }

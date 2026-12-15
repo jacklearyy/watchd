@@ -22,6 +22,7 @@ export type Profile = {
   time_format: "12h" | "24h";
   week_starts_on: 0 | 1;
   notification_prefs: { releases: boolean; goals: boolean; weekly_summary: boolean };
+  dashboard_prefs: unknown;
   created_at: string;
 };
 

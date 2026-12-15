@@ -26,6 +26,9 @@
 ## Phase 3 — Dashboard and organisation ✅
 
 - [x] Home dashboard: totals, watch time, current progress, priority queue, upcoming releases, activity, goals, charts, quick add
+- [x] Personalised home: featured banner, rails, recommendations with reasons, trending by category, customisable layout
+- [ ] Release reminders (needs notification delivery)
+- [ ] Upcoming book releases (needs a data source)
 - [x] Diary: day/week/month/year, calendar, timeline, heatmap, streaks, backdated and manual entries
 - [x] Statistics with periods (week, month, year, previous years, all time, custom) and annual recap
 - [x] Favourites (top five per category, reorderable, including songs, albums and artists)

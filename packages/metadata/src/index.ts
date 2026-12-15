@@ -8,7 +8,7 @@ import { MetadataError, type FetchOptions, type MediaDetails, type MediaSummary,
 export * from "./types";
 export { normaliseAniList } from "./anilist";
 export { normaliseOpenLibrary } from "./openlibrary";
-export { normaliseTmdb, getTmdbEpisodes, getTmdbList, type TmdbList } from "./tmdb";
+export { normaliseTmdb, getTmdbEpisodes, getTmdbList, getTmdbDirectorFilms, type TmdbList } from "./tmdb";
 export { getAniListList, aniListIdFromMal, type AniListSort } from "./anilist";
 export { getOpenLibraryTrending } from "./openlibrary";
 export { normaliseGoogleBook, findGoogleBookByIsbn } from "./googlebooks";
