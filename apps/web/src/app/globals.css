@@ -85,3 +85,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Media-type series colours (validated categorical slots 1–5, light and dark steps). */
+:root { --type-movie: #257de0; --type-tv: #f47230; --type-anime: #00b894; --type-book: #f2a600; --type-manga: #ee7fac; }
+.dark { --type-movie: #338ced; --type-tv: #e76624; --type-anime: #00a888; --type-book: #d28e05; --type-manga: #e24d8b; }
